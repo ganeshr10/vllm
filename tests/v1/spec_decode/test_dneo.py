@@ -275,6 +275,10 @@ def test_reduced_vocab_checkpoint_loads_and_drafts(monkeypatch, tmp_path):
     for name, tensor in want.items():
         # vocabulary rows are padded to a multiple of 64
         torch.testing.assert_close(params[name].data[: tensor.shape[0]], tensor)
+    # The CPU build picks each linear layer's kernel here, as the loader does.
+    for module in model.modules():
+        if (quant_method := getattr(module, "quant_method", None)) is not None:
+            quant_method.process_weights_after_loading(module)
 
     speculator = object.__new__(DNeoSpeculator)
     speculator.sample_from_anchor = False
